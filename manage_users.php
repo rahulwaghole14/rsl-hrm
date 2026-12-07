@@ -314,30 +314,23 @@ include 'includes/header.php';
                     <input type="text" name="name" id="userName" required placeholder="John Doe">
                 </div>
                 <div class="form-group">
-                    <label>Gender</label>
-                    <select name="gender" id="userGender" required>
-                        <option value="Male">Male</option>
-                        <option value="Female">Female</option>
-                    </select>
+                    <label>Email Address</label>
+                    <input type="email" name="email" id="userEmail" required placeholder="john@example.com">
                 </div>
             </div>
 
             <div class="form-grid" style="margin-top: 0.5rem;">
-                <div class="form-group">
-                    <label>Email Address</label>
-                    <input type="email" name="email" id="userEmail" required placeholder="john@example.com">
-                </div>
                 <div class="form-group">
                     <label>Mobile Number</label>
                     <input type="text" name="mob_no" id="userMob" required placeholder="10-digit number">
                 </div>
-            </div>
-
-            <div class="form-grid" style="margin-top: 0.5rem;">
                 <div class="form-group">
                     <label>Date of Birth</label>
                     <input type="date" name="dob" id="userDob" required>
                 </div>
+            </div>
+
+            <div class="form-grid" style="margin-top: 0.5rem;">
                 <div class="form-group">
                     <label>Role</label>
                     <select name="role" id="userRole" onchange="toggleEmpId(this.value)" required>
@@ -346,20 +339,17 @@ include 'includes/header.php';
                         <option value="admin">Admin</option>
                     </select>
                 </div>
-            </div>
-
-            <div class="form-grid" style="margin-top: 0.5rem;">
                 <div class="form-group" id="empIdGroup">
                     <label>Employee ID</label>
                     <input type="text" name="emp_id" id="userEmpId" placeholder="RSL001">
                 </div>
+            </div>
+
+            <div class="form-grid" style="margin-top: 0.5rem;">
                 <div class="form-group">
                     <label>Date of Joining</label>
                     <input type="date" name="date_of_joining" id="userDoj">
                 </div>
-            </div>
-
-            <div class="form-grid" style="margin-top: 0.5rem;">
                 <div class="form-group">
                     <label>Status</label>
                     <select name="status" id="userStatus" required>
@@ -367,7 +357,6 @@ include 'includes/header.php';
                         <option value="inactive">Inactive</option>
                     </select>
                 </div>
-                <div class="form-group"></div>
             </div>
 
             <div class="form-group" style="margin-top: 0.5rem;">
@@ -387,8 +376,11 @@ include 'includes/header.php';
                 <small id="passwordHelp" style="color: var(--text-muted); display: none;">Leave blank to keep current password.</small>
             </div>
 
-            <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+            <div id="resendMsgFeedback" style="display: none; margin-top: 1rem; padding: 0.75rem 1rem; border-radius: 0.5rem; font-size: 0.875rem; font-weight: 600;"></div>
+
+            <div style="display: flex; gap: 0.75rem; margin-top: 1.5rem; flex-wrap: wrap;">
                 <button type="submit" class="btn btn-primary" style="flex: 2; padding: 0.85rem;">Save User</button>
+                <button type="button" id="resendWelcomeBtn" class="btn" onclick="resendWelcomeMessage()" style="flex: 1.4; padding: 0.85rem; background: #10b981; color: #ffffff; border: none; display: none; align-items: center; justify-content: center; gap: 0.4rem;">Resend Msg</button>
                 <button type="button" class="btn" onclick="closeUserModal()" style="flex: 1; padding: 0.85rem;">Cancel</button>
             </div>
         </form>
@@ -414,6 +406,9 @@ include 'includes/header.php';
         document.getElementById('eyeIcon').style.display = 'block';
         document.getElementById('eyeOffIcon').style.display = 'none';
         
+        document.getElementById('resendWelcomeBtn').style.display = 'none';
+        document.getElementById('resendMsgFeedback').style.display = 'none';
+
         toggleEmpId('employee');
         document.getElementById('userModal').classList.add('active');
     }
@@ -428,7 +423,6 @@ include 'includes/header.php';
         document.getElementById('userDoj').value = user.date_of_joining || '';
         document.getElementById('userRole').value = user.role;
         document.getElementById('userEmpId').value = user.emp_id || '';
-        document.getElementById('userGender').value = user.gender || 'Male';
         document.getElementById('userPassword').required = false;
         document.getElementById('passwordHelp').style.display = 'block';
         document.getElementById('passwordLabel').innerText = 'New Password';
@@ -439,8 +433,59 @@ include 'includes/header.php';
         document.getElementById('eyeIcon').style.display = 'block';
         document.getElementById('eyeOffIcon').style.display = 'none';
         
+        document.getElementById('resendWelcomeBtn').style.display = 'inline-flex';
+        document.getElementById('resendMsgFeedback').style.display = 'none';
+
         toggleEmpId(user.role);
         document.getElementById('userModal').classList.add('active');
+    }
+
+    async function resendWelcomeMessage() {
+        const userId = document.getElementById('userId').value;
+        const btn = document.getElementById('resendWelcomeBtn');
+        const feedback = document.getElementById('resendMsgFeedback');
+
+        if (!userId || userId === '0') {
+            return;
+        }
+
+        btn.disabled = true;
+        btn.innerText = 'Sending...';
+        feedback.style.display = 'none';
+
+        try {
+            const formData = new FormData();
+            formData.append('action', 'resend_welcome');
+            formData.append('id', userId);
+
+            const response = await fetch('process_user_manage.php', {
+                method: 'POST',
+                body: formData
+            });
+            const result = await response.json();
+
+            feedback.style.display = 'block';
+            if (result.success) {
+                feedback.style.background = '#dcfce7';
+                feedback.style.color = '#16a34a';
+                feedback.style.border = '1px solid #bbf7d0';
+                feedback.innerText = '✅ ' + result.message;
+            } else {
+                feedback.style.background = '#fee2e2';
+                feedback.style.color = '#ef4444';
+                feedback.style.border = '1px solid #fecaca';
+                feedback.innerText = '❌ ' + (result.message || 'Failed to send message.');
+            }
+        } catch (err) {
+            feedback.style.display = 'block';
+            feedback.style.background = '#fee2e2';
+            feedback.style.color = '#ef4444';
+            feedback.style.border = '1px solid #fecaca';
+            feedback.innerText = '❌ Error sending welcome message.';
+        } finally {
+            btn.disabled = false;
+            btn.innerText = 'Resend Msg';
+        }
     }
 
     function closeUserModal() {

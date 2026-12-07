@@ -8,6 +8,49 @@ if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (isset($_POST['action']) && $_POST['action'] === 'resend_welcome') {
+        header('Content-Type: application/json');
+        $id = isset($_POST['id']) ? (int) $_POST['id'] : 0;
+        if ($id <= 0) {
+            echo json_encode(['success' => false, 'message' => 'Invalid user ID.']);
+            exit;
+        }
+
+        try {
+            $stmt = $pdo->prepare("SELECT name, email, mob_no, role, emp_id FROM users WHERE id = ?");
+            $stmt->execute([$id]);
+            $user = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$user) {
+                echo json_encode(['success' => false, 'message' => 'User not found.']);
+                exit;
+            }
+            if (empty(trim((string) $user['mob_no']))) {
+                echo json_encode(['success' => false, 'message' => 'User does not have a mobile number.']);
+                exit;
+            }
+
+            require_once 'includes/whatsapp_helper.php';
+            $waMessage = buildWelcomeWhatsAppMessage(
+                $user['name'],
+                $user['email'],
+                $user['role'],
+                $user['emp_id'] ?? null,
+                null
+            );
+
+            $result = sendWhatsAppMessage($user['mob_no'], $waMessage);
+            if ($result === false) {
+                echo json_encode(['success' => false, 'message' => 'Failed to send WhatsApp message.']);
+            } else {
+                echo json_encode(['success' => true, 'message' => 'Welcome message sent to ' . $user['mob_no'] . '!']);
+            }
+        } catch (PDOException $e) {
+            echo json_encode(['success' => false, 'message' => 'Database error: ' . $e->getMessage()]);
+        }
+        exit;
+    }
+
     // Ensure date_of_joining column exists in the users table
     try {
         $pdo->query("SELECT date_of_joining FROM users LIMIT 1");
@@ -20,7 +63,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = trim($_POST['email']);
     $mob_no = trim($_POST['mob_no']);
     $dob = $_POST['dob'];
-    $gender = $_POST['gender'] ?? 'Male';
     $date_of_joining = !empty($_POST['date_of_joining']) ? $_POST['date_of_joining'] : null;
     $role = $_POST['role'];
     $status = $_POST['status'] ?? 'active';
@@ -55,8 +97,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $updatedFields[] = "Date of Birth";
             if ($oldUser['role'] !== $role)
                 $updatedFields[] = "Role";
-            if ($oldUser['gender'] !== $gender)
-                $updatedFields[] = "Gender";
             if ($oldUser['status'] !== $status)
                 $updatedFields[] = "Status";
             if ($oldUser['emp_id'] !== $emp_id)
@@ -73,11 +113,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     exit;
                 }
                 $password = password_hash($raw_password, PASSWORD_DEFAULT);
-                $stmt = $pdo->prepare("UPDATE users SET name = ?, email = ?, mob_no = ?, dob = ?, gender = ?, role = ?, status = ?, emp_id = ?, password = ?, date_of_joining = ? WHERE id = ?");
-                $stmt->execute([$name, $email, $mob_no, $dob, $gender, $role, $status, $emp_id, $password, $date_of_joining, $id]);
+                $stmt = $pdo->prepare("UPDATE users SET name = ?, email = ?, mob_no = ?, dob = ?, role = ?, status = ?, emp_id = ?, password = ?, date_of_joining = ? WHERE id = ?");
+                $stmt->execute([$name, $email, $mob_no, $dob, $role, $status, $emp_id, $password, $date_of_joining, $id]);
             } else {
-                $stmt = $pdo->prepare("UPDATE users SET name = ?, email = ?, mob_no = ?, dob = ?, gender = ?, role = ?, status = ?, emp_id = ?, date_of_joining = ? WHERE id = ?");
-                $stmt->execute([$name, $email, $mob_no, $dob, $gender, $role, $status, $emp_id, $date_of_joining, $id]);
+                $stmt = $pdo->prepare("UPDATE users SET name = ?, email = ?, mob_no = ?, dob = ?, role = ?, status = ?, emp_id = ?, date_of_joining = ? WHERE id = ?");
+                $stmt->execute([$name, $email, $mob_no, $dob, $role, $status, $emp_id, $date_of_joining, $id]);
             }
 
             // Send WhatsApp Message for Update
@@ -94,7 +134,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $waMessage .= "Name: " . $name . "\n";
             $waMessage .= "Email: " . $email . "\n";
             $waMessage .= "Mobile: " . $mob_no . "\n";
-            $waMessage .= "Gender: " . $gender . "\n";
             $waMessage .= "Role: " . ucfirst($role) . "\n";
             $waMessage .= "Status: " . ucfirst($status) . "\n";
             if (!empty($dob)) {
@@ -121,31 +160,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 exit;
             }
             $password = password_hash($raw_password, PASSWORD_DEFAULT);
-            $stmt = $pdo->prepare("INSERT INTO users (name, email, mob_no, dob, gender, role, status, password, emp_id, department, date_of_joining) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-            $stmt->execute([$name, $email, $mob_no, $dob, $gender, $role, $status, $password, $emp_id, $department, $date_of_joining]);
+            $stmt = $pdo->prepare("INSERT INTO users (name, email, mob_no, dob, role, status, password, emp_id, department, date_of_joining) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+            $stmt->execute([$name, $email, $mob_no, $dob, $role, $status, $password, $emp_id, $department, $date_of_joining]);
 
             // Send Welcome WhatsApp Message
             require_once 'includes/whatsapp_helper.php';
-
-            $waMessage = "🎉 *Welcome to RSL Solution Pvt Ltd!* 🎉\n\n";
-            $waMessage .= "Hello *" . $name . "*,\n\n";
-            $waMessage .= "Your account has been successfully created. Below are your login credentials and important links to get started:\n\n";
-            $waMessage .= "🔐 *Your Account Details:*\n";
-            $waMessage .= "Email: " . $email . "\n";
-            $waMessage .= "Role: " . ucfirst($role) . "\n";
-            if (!empty($emp_id)) {
-                $waMessage .= "Employee ID: " . $emp_id . "\n";
-            }
-            $waMessage .= "Password: " . $raw_password . "\n\n";
-
-            $waMessage .= "🌐 *HRM Portal Login:*\n";
-            $waMessage .= "https://hrm.rslsolution.com/\n";
-            $waMessage .= "(Please login )\n\n";
-
-            $waMessage .= "💬 *Internal Communication (Slack):*\n";
-            $waMessage .= "https://join.slack.com/t/rslsolution/shared_invite/zt-403mvpn2s-Vw_blOermF7Jgh60p6QK6Q\n\n";
-
-            $waMessage .= "We are thrilled to have you on board! Let us know if you need any assistance.";
+            $waMessage = buildWelcomeWhatsAppMessage($name, $email, $role, $emp_id, $raw_password);
 
             sendWhatsAppMessage($mob_no, $waMessage);
 

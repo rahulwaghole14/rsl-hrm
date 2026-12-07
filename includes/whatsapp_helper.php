@@ -4,8 +4,8 @@
 function sendWhatsAppMessage($phone, $message)
 {
     $url = "https://wa.rslsolution.com/backend-php/public/unofficial/send-message";
-    $accessToken = "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiI1IiwidXNlcl9pZCI6NSwiZW1haWwiOiJyc2wucHJhdGlrMjdAZ21haWwuY29tIiwicm9sZSI6InVzZXIiLCJleHAiOjQ5NDg2ODQwMzJ9.NNFP5T2JKD762cw7BwBJs_5auvoq324eh-VX6TJngA0";
-    $deviceId = "7ffc347b-b2ca-4747-a733-46f13c78f9b5";
+    $accessToken = "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiI1IiwidXNlcl9pZCI6NSwiZW1haWwiOiJyc2wucHJhdGlrMjdAZ21haWwuY29tIiwicm9sZSI6InVzZXIiLCJleHAiOjQ5NTAyMjE4NjZ9.r9s9wcG67FOIkplchlZ402284jT-l0vViZabaQGmSwA";
+    $deviceId = "14bfeb08-2d0f-43c8-9c7c-7bbc86974d9c";
     $deviceName = "HRM";
 
     // Format phone number (ensure country code, assumes India +91 if 10 digits)
@@ -74,4 +74,33 @@ function broadcastWhatsAppMessageToAllUsers($message)
     } catch (Exception $e) {
         error_log("Broadcast WhatsApp Error: " . $e->getMessage());
     }
+}
+
+function buildWelcomeWhatsAppMessage($name, $email, $role, $emp_id = null, $raw_password = null)
+{
+    $waMessage = "🎉 *Welcome to RSL Solution Pvt Ltd!* 🎉\n\n";
+    $waMessage .= "Hello *" . $name . "*,\n\n";
+    $waMessage .= "Your account has been successfully created. Below are your login credentials and important links to get started:\n\n";
+    $waMessage .= "🔐 *Your Account Details:*\n";
+    $waMessage .= "Email: " . $email . "\n";
+    $waMessage .= "Role: " . ucfirst($role) . "\n";
+    if (!empty($emp_id)) {
+        $waMessage .= "Employee ID: " . $emp_id . "\n";
+    }
+    if (!empty($raw_password)) {
+        $waMessage .= "Password: " . $raw_password . "\n\n";
+    } else {
+        $waMessage .= "Password: (Use your existing password)\n\n";
+    }
+
+    $waMessage .= "🌐 *HRM Portal Login:*\n";
+    $waMessage .= "https://hrm.rslsolution.com/\n";
+    $waMessage .= "(Please login )\n\n";
+
+    $waMessage .= "💬 *Internal Communication (Slack):*\n";
+    $waMessage .= "https://join.slack.com/t/rslsolution/shared_invite/zt-403mvpn2s-Vw_blOermF7Jgh60p6QK6Q\n\n";
+
+    $waMessage .= "We are thrilled to have you on board! Let us know if you need any assistance.";
+
+    return $waMessage;
 }
