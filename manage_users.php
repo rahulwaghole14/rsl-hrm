@@ -326,7 +326,7 @@ include 'includes/header.php';
                 </div>
                 <div class="form-group">
                     <label>Date of Birth</label>
-                    <input type="date" name="dob" id="userDob" required>
+                    <input type="date" name="dob" id="userDob" min="1900-01-01" max="2099-12-31" required>
                 </div>
             </div>
 
@@ -348,7 +348,7 @@ include 'includes/header.php';
             <div class="form-grid" style="margin-top: 0.5rem;">
                 <div class="form-group">
                     <label>Date of Joining</label>
-                    <input type="date" name="date_of_joining" id="userDoj">
+                    <input type="date" name="date_of_joining" id="userDoj" min="1900-01-01" max="2099-12-31">
                 </div>
                 <div class="form-group">
                     <label>Status</label>

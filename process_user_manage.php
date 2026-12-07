@@ -79,6 +79,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
+    if (!preg_match('/^(19\d{2}|20\d{2})-\d{2}-\d{2}$/', $dob)) {
+        header("Location: manage_users.php?error=Please enter a valid Date of Birth with a 4-digit year.");
+        exit;
+    }
+    if ($date_of_joining !== null && !preg_match('/^(19\d{2}|20\d{2})-\d{2}-\d{2}$/', $date_of_joining)) {
+        header("Location: manage_users.php?error=Please enter a valid Date of Joining with a 4-digit year.");
+        exit;
+    }
+
     try {
         if ($id > 0) {
             // Fetch old user details for comparison
