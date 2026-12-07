@@ -1,5 +1,6 @@
 <?php
 require_once 'config/db.php';
+require_once 'includes/user_helper.php';
 session_start();
 
 if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
@@ -11,6 +12,7 @@ $search = isset($_GET['search']) ? trim($_GET['search']) : '';
 $statusFilter = isset($_GET['status']) ? $_GET['status'] : 'active';
 $users = [];
 $activeCount = $inactiveCount = $allCount = 0;
+$nextEmpId = getNextEmployeeId($pdo);
 
 try {
     // Ensure date_of_joining column exists in the users table
@@ -349,7 +351,7 @@ include 'includes/header.php';
             <div class="form-grid" style="margin-top: 0.5rem;">
                 <div class="form-group" id="empIdGroup">
                     <label>Employee ID</label>
-                    <input type="text" name="emp_id" id="userEmpId" placeholder="EMP123">
+                    <input type="text" name="emp_id" id="userEmpId" placeholder="RSL001">
                 </div>
                 <div class="form-group">
                     <label>Date of Joining</label>
@@ -394,10 +396,13 @@ include 'includes/header.php';
 </div>
 
 <script>
+    const nextEmpId = <?php echo json_encode($nextEmpId); ?>;
+
     function openAddUserModal() {
         document.getElementById('modalTitle').innerText = 'Add New User';
         document.getElementById('userForm').reset();
         document.getElementById('userId').value = '0';
+        document.getElementById('userEmpId').value = nextEmpId;
         document.getElementById('userPassword').required = true;
         document.getElementById('passwordHelp').style.display = 'none';
         document.getElementById('passwordLabel').innerText = 'Password';
@@ -451,6 +456,9 @@ include 'includes/header.php';
         } else {
             group.style.visibility = 'visible';
             input.required = true;
+            if (document.getElementById('userId').value === '0' && input.value.trim() === '') {
+                input.value = nextEmpId;
+            }
         }
     }
 

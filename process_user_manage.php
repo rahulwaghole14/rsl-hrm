@@ -1,5 +1,6 @@
 <?php
 require_once 'config/db.php';
+require_once 'includes/user_helper.php';
 session_start();
 
 if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
@@ -24,7 +25,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $role = $_POST['role'];
     $status = $_POST['status'] ?? 'active';
     $department = 'General'; // Default for now
-    $emp_id = ($role === 'admin') ? null : trim($_POST['emp_id']);
+    $emp_id = ($role === 'admin') ? null : trim($_POST['emp_id'] ?? '');
+    if ($id === 0 && $role !== 'admin' && $emp_id === '') {
+        $emp_id = getNextEmployeeId($pdo);
+    }
     $raw_password = $_POST['password'];
 
     // Validation
